@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}User Dashboard - Auth System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-info text-white text-center">
+                <h4><i class="fas fa-user-circle"></i> Welcome to Your Dashboard</h4>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <i class="fas fa-user fa-5x text-info mb-3"></i>
+                    <h3>Hello, {{ username }}!</h3>
+                    <p class="lead">You have successfully logged in as a regular user.</p>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <i class="fas fa-user-check fa-2x text-success mb-2"></i>
+                                <h5>Account Status</h5>
+                                <p class="text-success">Active</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <i class="fas fa-shield-alt fa-2x text-primary mb-2"></i>
+                                <h5>User Role</h5>
+                                <p>Regular User</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-4">
+                    <i class="fas fa-info-circle"></i>
+                    This is a protected user area. Only authenticated users can view this page.
+                </div>
+            </div>
+            <div class="card-footer text-center">
+                <a href="{{ url_for('logout') }}" class="btn btn-warning">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

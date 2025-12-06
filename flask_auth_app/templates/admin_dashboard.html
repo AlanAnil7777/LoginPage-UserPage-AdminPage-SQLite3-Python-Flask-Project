@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Auth System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="fas fa-tachometer-alt"></i> Admin Dashboard</h2>
+        <p class="text-muted">Manage users and their status</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-user-plus"></i> Add New User</h5>
+            </div>
+            <div class="card-body">
+                <form id="addUserForm">
+                    <div class="mb-3">
+                        <label for="newUsername" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="newUsername" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="newPassword" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Role</label>
+                        <select class="form-control" id="role" required>
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-control" id="status">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-plus-circle"></i> Add User
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-users"></i> All Users</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTable">
+                            {% for user in users %}
+                            <tr id="user-{{ user.id }}">
+                                <td>{{ user.id }}</td>
+                                <td>{{ user.username }}</td>
+                                <td>
+                                    {% if user.role == 'admin' %}
+                                        <span class="badge bg-danger">Admin</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">User</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.status == 'Active' %}
+                                        <span class="status-active">Active</span>
+                                    {% else %}
+                                        <span class="status-inactive">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button class="btn btn-sm btn-outline-primary toggle-status" 
+                                                data-user-id="{{ user.id }}"
+                                                data-current-status="{{ user.status }}">
+                                            {% if user.status == 'Active' %}
+                                                <i class="fas fa-toggle-on"></i> Deactivate
+                                            {% else %}
+                                                <i class="fas fa-toggle-off"></i> Activate
+                                            {% endif %}
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('addUserForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData();
+        formData.append('username', document.getElementById('newUsername').value);
+        formData.append('password', document.getElementById('newPassword').value);
+        formData.append('role', document.getElementById('role').value);
+        formData.append('status', document.getElementById('status').value);
+        
+        try {
+            const response = await fetch('/add_user', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                // Add new row to table
+                const newRow = `
+                    <tr id="user-${result.id}">
+                        <td>${result.id}</td>
+                        <td>${result.username}</td>
+                        <td>
+                            ${result.role === 'admin' ? 
+                                '<span class="badge bg-danger">Admin</span>' : 
+                                '<span class="badge bg-secondary">User</span>'}
+                        </td>
+                        <td>
+                            <span class="status-${result.status.toLowerCase()}">
+                                ${result.status}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary toggle-status" 
+                                        data-user-id="${result.id}"
+                                        data-current-status="${result.status}">
+                                    ${result.status === 'Active' ? 
+                                        '<i class="fas fa-toggle-on"></i> Deactivate' : 
+                                        '<i class="fas fa-toggle-off"></i> Activate'}
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                
+                document.getElementById('usersTable').insertAdjacentHTML('beforeend', newRow);
+                document.getElementById('addUserForm').reset();
+                alert('User added successfully!');
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error adding user: ' + error.message);
+        }
+    });
+    
+    // Event delegation for status toggle buttons
+    document.addEventListener('click', async function(e) {
+        if (e.target.closest('.toggle-status')) {
+            const button = e.target.closest('.toggle-status');
+            const userId = button.dataset.userId;
+            const currentStatus = button.dataset.currentStatus;
+            const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+            
+            try {
+                const response = await fetch(`/update_status/${userId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                
+                if (response.ok) {
+                    // Update button text and status display
+                    const row = button.closest('tr');
+                    const statusCell = row.querySelector('td:nth-child(4)');
+                    
+                    if (newStatus === 'Active') {
+                        statusCell.innerHTML = '<span class="status-active">Active</span>';
+                        button.innerHTML = '<i class="fas fa-toggle-on"></i> Deactivate';
+                        button.classList.remove('btn-outline-secondary');
+                        button.classList.add('btn-outline-primary');
+                    } else {
+                        statusCell.innerHTML = '<span class="status-inactive">Inactive</span>';
+                        button.innerHTML = '<i class="fas fa-toggle-off"></i> Activate';
+                        button.classList.remove('btn-outline-primary');
+                        button.classList.add('btn-outline-secondary');
+                    }
+                    
+                    button.dataset.currentStatus = newStatus;
+                }
+            } catch (error) {
+                alert('Error updating status: ' + error.message);
+            }
+        }
+    });
+</script>
+{% endblock %}
